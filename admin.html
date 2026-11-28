@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mom's Biryani Home - Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#222}
+header{background:#542b16;color:white;padding:18px;text-align:center}
+header h2{margin:0 0 5px}
+.container{max-width:1000px;margin:auto;padding:15px}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+input,select,button{font:inherit;padding:12px;border-radius:7px;border:1px solid #ccc;width:100%;margin:5px 0}
+button{background:#713c20;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#555}
+button.green{background:#168348}
+button:disabled{opacity:.5}
+.hidden{display:none}
+.order{border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0}
+.order h3{margin:0 0 8px;color:#713c20}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+.small{font-size:13px;color:#666}
+.status{font-weight:bold;color:#713c20}
+#message{padding:10px;color:#a12b20}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff0e6;padding:12px;border-radius:9px;text-align:center}
+.stat strong{display:block;font-size:21px}
+a.whatsapp{display:block;text-align:center;padding:12px;background:#168348;color:white;text-decoration:none;border-radius:7px;margin-top:8px}
+@media(max-width:500px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Mom's Biryani Home</h2>
+<div>Vendor Order Dashboard</div>
+</header>
+
+<div class="container">
+
+<div id="loginBox" class="card">
+<h3>Admin Login</h3>
+<input id="password" type="password" placeholder="Enter admin password">
+<button onclick="login()">Login</button>
+<div id="loginMessage" class="small"></div>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="row">
+<button onclick="loadOrders()">Refresh Orders</button>
+<button class="green" onclick="exportCSV()">Download Excel CSV</button>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+
+<div class="stats">
+<div class="stat"><strong id="total">0</strong>Total Orders</div>
+<div class="stat"><strong id="pending">0</strong>Pending Payment</div>
+<div class="stat"><strong id="revenue">₹0</strong>Paid Amount</div>
+</div>
+
+<div class="card">
+<h3>Search Orders</h3>
+<input id="search" placeholder="Search name, phone or order ID" oninput="renderOrders()">
+</div>
+
+<div class="card">
+<h3>Customer Orders</h3>
+<div id="message"></div>
+<div id="orders">Loading orders...</div>
+</div>
+
+</div>
+</div>
+
+<script>
+const API = "https://moms-biryani-api.sachinbdhimake.workers.dev";
+let token = "";
+let allOrders = [];
+
+async function login(){
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("loginMessage");
+
+  if(!password){
+    msg.textContent = "Please enter your password.";
+    return;
+  }
+
+  msg.textContent = "Checking login...";
+
+  try{
+    const response = await fetch(API + "/api/admin/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({password})
+    });
+
+    const data = await response.json();
+
+    if(!response.ok || !data.success){
+      msg.textContent = data.message || "Login failed.";
+      return;
+    }
+
+    token = data.token;
+    sessionStorage.setItem("mbh_admin_token",token);
+
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+
+    loadOrders();
+  }catch(error){
+    msg.textContent = "Connection error. Please try again.";
+  }
+}
+
+function logout(){
+  sessionStorage.removeItem("mbh_admin_token");
+  token = "";
+  allOrders = [];
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("password").value = "";
+}
+
+async function apiFetch(path,options={}){
+  return fetch(API + path,{
+    ...options,
+    headers:{
+      ...(options.headers || {}),
+      "Authorization":"Bearer " + token
+    }
+  });
+}
+
+async function loadOrders(){
+  const box = document.getElementById("orders");
+  box.textContent = "Loading orders...";
+  document.getElementById("message").textContent = "";
+
+  try{
+    const response = await apiFetch("/api/admin/orders");
+    const data = await response.json();
+
+    if(!response.ok){
+      if(response.status === 401) logout();
+      throw new Error(data.message || "Unable to load orders.");
+    }
+
+    allOrders = data.orders || [];
+    updateStats();
+    renderOrders();
+  }catch(error){
+    box.textContent = error.message;
+  }
+}
+
+function updateStats(){
+  document.getElementById("total").textContent = allOrders.length;
+
+  document.getElementById("pending").textContent =
+    allOrders.filter(o=>o.payment_status==="Pending verification").length;
+
+  const paid = allOrders
+    .filter(o=>o.payment_status==="Paid")
+    .reduce((sum,o)=>sum+Number(o.total_amount),0);
+
+  document.getElementById("revenue").textContent =
+    "₹" + paid.toLocaleString("en-IN");
+}
+
+function renderOrders(){
+  const term = document.getElementById("search").value.toLowerCase();
+
+  const filtered = allOrders.filter(o=>
+    [o.order_id,o.customer_name,o.customer_phone]
+      .some(v=>String(v).toLowerCase().includes(term))
+  );
+
+  const box = document.getElementById("orders");
+
+  if(!filtered.length){
+    box.textContent = "No matching orders found.";
+    return;
+  }
+
+  box.innerHTML = filtered.map(o=>`
+    <div class="order">
+      <h3>${escapeHTML(o.order_id)}</h3>
+      <p><b>Customer:</b> ${escapeHTML(o.customer_name)}</p>
+      <p><b>Phone:</b> ${escapeHTML(o.customer_phone)}</p>
+      <p><b>Address:</b> ${escapeHTML(o.delivery_address)}</p>
+      <p><b>Item:</b> ${escapeHTML(o.item_name)} - ${escapeHTML(o.item_size)}</p>
+      <p><b>Quantity:</b> ${o.quantity}</p>
+      <p><b>Total:</b> ₹${Number(o.total_amount).toLocaleString("en-IN")}</p>
+      <p><b>Payment:</b> <span class="status">${escapeHTML(o.payment_status)}</span></p>
+      <p><b>Order status:</b> <span class="status">${escapeHTML(o.order_status)}</span></p>
+      <p class="small">Received: ${escapeHTML(o.created_at)}</p>
+
+      <label>Update payment</label>
+      <select id="pay-${o.id}">
+        ${["Pending verification","Paid","Payment failed","Refunded"].map(s=>
+          `<option ${o.payment_status===s?"selected":""}>${s}</option>`
+        ).join("")}
+      </select>
+
+      <label>Update order status</label>
+      <select id="status-${o.id}">
+        ${["Order received","Preparing","Ready for pickup","Dispatched","Delivered","Cancelled"].map(s=>
+          `<option ${o.order_status===s?"selected":""}>${s}</option>`
+        ).join("")}
+      </select>
+
+      <button onclick="updateOrder('${escapeJS(o.order_id)}',${o.id})">
+        Save Changes
+      </button>
+
+      <a class="whatsapp"
+         href="https://wa.me/${phoneForWhatsApp(o.customer_phone)}?text=${encodeURIComponent("Hello "+o.customer_name+", your Mom's Biryani Home order "+o.order_id+" is currently "+o.order_status+". Thank you!")}"
+         target="_blank" rel="noopener">
+         Contact Customer on WhatsApp
+      </a>
+    </div>
+  `).join("");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function escapeJS(value){
+  return String(value).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+}
+
+function phoneForWhatsApp(value){
+  let phone = String(value).replace(/\D/g,"");
+  if(phone.length===10) phone="91"+phone;
+  return phone;
+}
+
+async function updateOrder(orderId,id){
+  const order_status = document.getElementById("status-"+id).value;
+  const payment_status = document.getElementById("pay-"+id).value;
+
+  if(payment_status==="Paid" &&
+     !confirm("Have you manually verified the customer's payment?")){
+    return;
+  }
+
+  try{
+    const response = await apiFetch(
+      "/api/admin/orders/"+encodeURIComponent(orderId),
+      {
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({order_status,payment_status})
+      }
+    );
+
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.message || "Update failed.");
+
+    alert("Order updated successfully.");
+    loadOrders();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+async function exportCSV(){
+  try{
+    const response = await apiFetch("/api/admin/export.csv");
+
+    if(!response.ok) throw new Error("CSV export failed.");
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "moms-biryani-orders.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+token = sessionStorage.getItem("mbh_admin_token") || "";
+
+if(token){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  loadOrders();
+}
+</script>
+</body>
+</html>
