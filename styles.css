@@ -1,0 +1,119 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #fff8e1;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+header {
+  background: #ffa726;
+  color: #000;
+  text-align: center;
+  padding: 20px;
+}
+
+.tagline {
+  color: crimson;
+  font-weight: bold;
+}
+
+.subtagline {
+  color: purple;
+  font-style: italic;
+}
+
+.menu {
+  padding: 20px;
+  background-color: #fff3e0;
+}
+
+form select {
+  display: block;
+  margin: 10px 0;
+  padding: 5px;
+  font-size: 16px;
+}
+
+.payment img {
+  margin-top: 15px;
+  border: 2px solid #ccc;
+  padding: 10px;
+}
+
+.whatsapp-button {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 10px 20px;
+  background-color: #25D366;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+  font-weight: bold;
+}
+
+.whatsapp-button:hover {
+  background-color: #128C7E;
+}
+
+/* ================================================
+   STYLE UPGRADE (added on top of the original rules)
+   ================================================ */
+body, button, input, select, textarea { font-family: 'Poppins', Arial, sans-serif; }
+h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; }
+
+header {
+  background: linear-gradient(135deg, #ffa726, #ff7043);
+  padding: 44px 20px 48px;
+  border-bottom: 8px solid crimson;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+}
+header h1 { font-size: clamp(2.2rem, 7vw, 3.8rem); margin: 0; letter-spacing: .5px; text-shadow: 2px 2px 0 rgba(255,255,255,.35); }
+.tagline { font-size: 1.25rem; margin: 10px 0 2px; }
+
+.menu { max-width: 1000px; margin: 24px auto; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.menu h2 { text-align: center; font-size: 2rem; color: #bf360c; }
+
+.menu-images > div { background: #fff; border-radius: 14px; padding: 10px; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.1); transition: transform .2s, box-shadow .2s; }
+.menu-images > div:hover { transform: translateY(-5px); box-shadow: 0 10px 22px rgba(0,0,0,.18); }
+.menu-images p { margin: 10px 0 4px; font-weight: 600; color: #bf360c; }
+
+#orderForm { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+#orderForm h3 { margin: 0 0 6px; color: #bf360c; }
+#orderForm label { display: block; font-weight: 600; margin: 14px 0 4px; }
+#orderForm input[type="text"], #orderForm input[type="tel"], #orderForm textarea {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 16px; border: 1.5px solid #e0c9a6; border-radius: 8px;
+}
+#orderForm input:focus, #orderForm textarea:focus, #orderForm select:focus { outline: none; border-color: #ff7043; box-shadow: 0 0 0 3px rgba(255,112,67,.25); }
+.dish-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dish-row select { flex: 2 1 200px; margin: 5px 0; }
+.dish-row input[type="number"] { flex: 0 0 80px; padding: 8px; font-size: 16px; border: 1.5px solid #e0c9a6; border-radius: 8px; }
+.dish-row .line-price { flex: 0 0 80px; font-weight: 700; color: #bf360c; text-align: right; }
+.dish-row .remove { background: none; border: none; color: crimson; font-size: 22px; cursor: pointer; }
+.add-dish { background: #fff3e0; border: 2px dashed #ff7043; color: #bf360c; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 8px; }
+.total-box { display: flex; justify-content: space-between; margin-top: 18px; padding: 14px 16px; background: #fff3e0; border-radius: 10px; font-weight: 700; font-size: 1.2rem; }
+.total-box span:last-child { color: crimson; }
+.nocharge { font-size: .85rem; color: #2e7d32; margin: 6px 0 0; }
+.form-error { color: crimson; font-weight: 600; min-height: 1.2em; }
+.submit-button { cursor: pointer; transition: filter .2s; box-shadow: 0 6px 14px rgba(46,125,50,.35); }
+.submit-button:hover { filter: brightness(1.1); }
+.submit-button:disabled { background-color: #9e9e9e; box-shadow: none; cursor: not-allowed; }
+
+.vendor-section { max-width: 1000px; margin: 24px auto !important; border-radius: 16px; box-sizing: border-box; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.vendor-section input { padding: 10px; font-size: 16px; border: 1.5px solid #9ccc9c; border-radius: 8px; margin: 4px 6px 4px 0; }
+.vendor-section button { transition: transform .15s; }
+.vendor-section button:hover { transform: translateY(-2px); }
+
+/* Payment popup: no close and no "already paid" button */
+dialog#payDialog { border: none; border-radius: 20px; padding: 0; width: 92%; max-width: 400px; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+dialog#payDialog::backdrop { background: rgba(60,20,0,.75); }
+.pay-box { text-align: center; padding: 26px 22px; }
+.pay-box h2 { margin: 0 0 4px; color: #5f259f; }
+.pay-box .order-id { display: inline-block; background: #fff3e0; padding: 4px 14px; border-radius: 999px; font-weight: 700; margin-bottom: 8px; }
+.pay-box .amount { font-size: 2.3rem; font-weight: 700; color: crimson; margin: 4px 0; }
+#qrBox { display: inline-block; padding: 14px; background: #fff; border: 3px solid #5f259f; border-radius: 16px; margin: 10px 0; }
+.pay-box .phonepe-btn { display: block; background: #5f259f; color: #fff; text-decoration: none; padding: 14px; border-radius: 10px; font-weight: 700; margin-top: 8px; }
+.pay-box .hint { font-size: .85rem; color: #666; margin-top: 12px; }
+
+footer { text-align: center; padding: 22px; color: #6d4c41; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
