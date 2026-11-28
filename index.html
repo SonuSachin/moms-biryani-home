@@ -22,32 +22,209 @@
 <section id="confirmation" class="card confirmation" hidden><div class="success-icon">✓</div><h2>Order received!</h2><p class="confirm-intro">We have sent your order details to the restaurant on WhatsApp. Pay the total below to confirm your order.</p><div id="orderSummary" class="summary"></div><div class="status-line"><span>Payment</span><b id="paymentStatus" class="pending">Pending verification</b></div><div class="simple-payment"><h3>Pay your order</h3><p>Pay securely using your original QR code or open PhonePe / another UPI app with the order amount pre-filled.</p><div class="qr-frame"><img src="IMG_20250701_235949.png" alt="Original PhonePe UPI QR code"></div><div class="upi-number-box"><span>PhonePe UPI ID</span><strong id="upiIdText">8088208835@ybl</strong><button type="button" class="copy-number" id="copyUpiNumber">Copy UPI ID</button><a class="primary phonepe-launch" id="phonePeLaunch" href="upi://pay">Pay ₹0 with PhonePe / UPI</a><small class="fineprint">UPI app will show the recipient and amount. Check the details before approving payment.</small></div><div class="pay-amount" id="payAmount">Amount to pay: <b>₹0</b></div><p class="fineprint">Please pay the exact amount. The restaurant will verify payment manually.</p></div><div class="confirm-actions"><button class="secondary" id="downloadExcel">Save order details (Excel)</button></div><p class="fineprint">Order is saved on this device. You can save a copy for your records.</p></section>
 <details class="card admin-card"><summary><b>Restaurant / vendor order updates</b><span>Open status controls</span></summary><h2>Order status updates</h2><p>Restaurant owner/vendor: use these buttons when the kitchen status changes. WhatsApp opens with a ready message—press Send to notify the customer.</p><div class="status-buttons"><button data-status="Preparing">🍳 Preparing</button><button data-status="Ready for pickup">🥡 Ready</button><button data-status="Dispatched">🛵 Dispatched</button><button data-status="Delivered">✅ Delivered</button></div><p class="fineprint">Each new order opens WhatsApp with the complete order details addressed to the restaurant owner (8088208835). Vendor status updates are sent manually through WhatsApp. Automatic messages require WhatsApp Business API/backend setup.</p></details>
 <footer>Made with love at Mom's Biryani Home ❤️</footer>
-<script>
-const prices={"Chicken Biryani":{"1/2 Kg":449,"1 Kg":899,"3 Kg":2499,"5 Kg":4799,"10 Kg":9299},"Egg Biryani":{"1/2 Kg":369,"1 Kg":699,"3 Kg":1899,"5 Kg":3499,"10 Kg":6499},"Chicken Curry":{"5 Kg":2699,"10 Kg":4999}};
-const itemDropdown=document.getElementById('item'),quantityDropdown=document.getElementById('quantity'),totalSpan=document.getElementById('total');let currentOrder=null;
-itemDropdown.addEventListener('change',()=>{quantityDropdown.innerHTML='<option value="" disabled selected>Select quantity</option>';Object.keys(prices[itemDropdown.value]).forEach(q=>{let o=document.createElement('option');o.value=q;o.textContent=q;quantityDropdown.appendChild(o)});totalSpan.textContent='0';});
-quantityDropdown.addEventListener('change',()=>{totalSpan.textContent=prices[itemDropdown.value][quantityDropdown.value]||0;});
-function orderId(){return 'MBH-'+Date.now().toString().slice(-7)}
-function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function excelDownload(order){const rows=[['Order ID','Order Date','Customer Name','Mobile','Address','Item','Quantity','Amount','Payment Status','Order Status'],[order.id,order.date,order.name,order.mobile,order.address,order.item,order.qty,order.amount,order.payment,order.status]];const html='<html><head><meta charset="utf-8"></head><body><table>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+escapeHTML(c)+'</td>').join('')+'</tr>').join('')+'</table></body></html>';const blob=new Blob([html],{type:'application/vnd.ms-excel'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=order.id+'.xls';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-function saveOrder(order){let orders=JSON.parse(localStorage.getItem('momBiryaniOrders')||'[]');orders.unshift(order);localStorage.setItem('momBiryaniOrders',JSON.stringify(orders));}
-function phonePePay(){if(!currentOrder)return;document.getElementById('payAmount').innerHTML='Amount to pay: <b>₹'+currentOrder.amount+'</b>';const params=new URLSearchParams({pa:'8088208835@ybl',pn:"Mom's Biryani Home",am:Number(currentOrder.amount).toFixed(2),cu:'INR',tn:'Order '+currentOrder.id,tr:currentOrder.id});document.getElementById('phonePeLaunch').href='upi://pay?'+params.toString();document.getElementById('phonePeLaunch').textContent='Pay ₹'+currentOrder.amount+' with PhonePe / UPI';document.getElementById('confirmation').scrollIntoView({behavior:'smooth'});}
-function vendorOrderMessage(order){return `🍗 *NEW ORDER — Mom's Biryani Home*\n\n*Order received!*\nOrder ID: ${order.id}\nDate: ${order.date}\n\n*ITEM*\n${order.item} · ${order.qty}\n\n*CUSTOMER*\nName: ${order.name}\nPhone: ${order.mobile}\nDelivery Address: ${order.address}\n\n*TOTAL: ₹${order.amount}*\nPayment status: ${order.payment}\nOrder status: ${order.status}\n\nPlease verify payment and update kitchen status.`; }
-function notifyVendorAndCustomer(order){
-  const vendorURL='https://wa.me/918088208835?text='+encodeURIComponent(vendorOrderMessage(order));
-  const customerURL='https://wa.me/91'+order.mobile+'?text='+encodeURIComponent(customerOrderMessage());
-  // Open both chats directly from the customer's Place Order tap to maximize popup permission.
-  const vendorTab=window.open(vendorURL,'_blank');
-  const customerTab=window.open(customerURL,'_blank');
-  const actions=document.querySelector('.confirm-actions');
-  if(!vendorTab){const a=document.createElement('a');a.href=vendorURL;a.target='_blank';a.rel='noopener';a.textContent='Send order to restaurant';a.className='secondary';actions.prepend(a);}
-  if(!customerTab){const a=document.createElement('a');a.href=customerURL;a.target='_blank';a.rel='noopener';a.textContent='Send confirmation to customer';a.className='secondary';actions.append(a);}
-  if(!vendorTab||!customerTab){alert('Your order is saved. If both WhatsApp chats did not open, use the WhatsApp buttons shown on the confirmation card to send the messages.');}
-}
-document.getElementById('orderForm').addEventListener('submit',e=>{e.preventDefault();if(!e.target.reportValidity())return;const item=itemDropdown.value,qty=quantityDropdown.value,amount=Number(totalSpan.textContent);if(!item||!qty||amount<=0){alert('Please select item and quantity.');return;}currentOrder={id:orderId(),date:new Date().toLocaleString('en-IN'),name:document.getElementById('customerName').value.trim(),mobile:document.getElementById('mobileNumber').value.trim(),address:document.getElementById('address').value.trim(),item,qty,amount,payment:'Pending verification',status:'Order received'};saveOrder(currentOrder);document.getElementById('orderSummary').innerHTML=`<div><small>ORDER ID</small><b>${escapeHTML(currentOrder.id)}</b></div><div><small>ITEM</small><b>${escapeHTML(item)} · ${escapeHTML(qty)}</b></div><div><small>NAME</small><b>${escapeHTML(currentOrder.name)}</b></div><div><small>PHONE</small><b>${escapeHTML(currentOrder.mobile)}</b></div><div><small>DELIVERY ADDRESS</small><b>${escapeHTML(currentOrder.address)}</b></div><div><small>TOTAL</small><b>₹${amount}</b></div>`;document.getElementById('confirmation').hidden=false;document.querySelector('.order-card').classList.add('order-complete');document.getElementById('orderForm').style.display='none';document.getElementById('payAmount').innerHTML='Amount to pay: <b>₹'+amount+'</b>'; document.getElementById('confirmation').scrollIntoView({behavior:'smooth'});notifyVendorAndCustomer(currentOrder);setTimeout(phonePePay,650);});
-document.getElementById('copyUpiNumber').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('8088208835@ybl');alert('UPI ID copied: 8088208835@ybl');}catch(e){prompt('Copy PhonePe UPI ID:', '8088208835@ybl');}});
-document.getElementById('downloadExcel').addEventListener('click',()=>currentOrder&&excelDownload(currentOrder));
-function customerOrderMessage(){return `Hello ${currentOrder.name}! Your order from Mom's Biryani Home has been received.\nOrder ID: ${currentOrder.id}\nItem: ${currentOrder.item} (${currentOrder.qty})\nAmount: ₹${currentOrder.amount}\nPayment: ${currentOrder.payment}\nStatus: ${currentOrder.status}\nDelivery address: ${currentOrder.address}\nThank you!`}
 
-document.querySelectorAll('[data-status]').forEach(btn=>btn.addEventListener('click',()=>{if(!currentOrder){alert('Place an order on this device first to send status updates.');return;}currentOrder.status=btn.dataset.status;let orders=JSON.parse(localStorage.getItem('momBiryaniOrders')||'[]');let ix=orders.findIndex(o=>o.id===currentOrder.id);if(ix>=0){orders[ix]=currentOrder;localStorage.setItem('momBiryaniOrders',JSON.stringify(orders));}const msg=`Hi ${currentOrder.name}, update for order ${currentOrder.id}: ${currentOrder.item} (${currentOrder.qty}). Current status: ${currentOrder.status}. Payment status: ${currentOrder.payment}. Thank you - Mom's Biryani Home.`;window.open('https://wa.me/91'+currentOrder.mobile+'?text='+encodeURIComponent(msg),'_blank');}));
+<script>
+const API_URL = 'https://moms-biryani-api.sachinbdhimake.workers.dev';
+
+const prices = {
+  "Chicken Biryani": {"1/2 Kg":449,"1 Kg":899,"3 Kg":2499,"5 Kg":4799,"10 Kg":9299},
+  "Egg Biryani": {"1/2 Kg":369,"1 Kg":699,"3 Kg":1899,"5 Kg":3499,"10 Kg":6499},
+  "Chicken Curry": {"5 Kg":2699,"10 Kg":4999}
+};
+
+const itemDropdown = document.getElementById('item');
+const quantityDropdown = document.getElementById('quantity');
+const totalSpan = document.getElementById('total');
+let currentOrder = null;
+
+itemDropdown.addEventListener('change', () => {
+  quantityDropdown.innerHTML = '<option value="" disabled selected>Select quantity</option>';
+  Object.keys(prices[itemDropdown.value]).forEach(q => {
+    const option = document.createElement('option');
+    option.value = q;
+    option.textContent = q;
+    quantityDropdown.appendChild(option);
+  });
+  totalSpan.textContent = '0';
+});
+
+quantityDropdown.addEventListener('change', () => {
+  totalSpan.textContent = prices[itemDropdown.value][quantityDropdown.value] || 0;
+});
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[c]));
+}
+
+function excelDownload(order) {
+  const rows = [
+    ['Order ID','Date','Customer','Mobile','Address','Item','Quantity','Amount','Payment','Status'],
+    [order.id,order.date,order.name,order.mobile,order.address,order.item,order.qty,order.amount,order.payment,order.status]
+  ];
+  const csv = rows.map(row => row.map(value =>
+    '"' + String(value).replace(/"/g,'""') + '"'
+  ).join(',')).join('\n');
+
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = order.id + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function phonePePay() {
+  if (!currentOrder) return;
+
+  const params = new URLSearchParams({
+    pa:'8088208835@ybl',
+    pn:"Mom's Biryani Home",
+    am:Number(currentOrder.amount).toFixed(2),
+    cu:'INR',
+    tn:'Order ' + currentOrder.id,
+    tr:currentOrder.id
+  });
+
+  const link = document.getElementById('phonePeLaunch');
+  link.href = 'upi://pay?' + params.toString();
+  link.textContent = 'Pay ₹' + currentOrder.amount + ' with PhonePe / UPI';
+  document.getElementById('payAmount').innerHTML =
+    'Amount to pay: <b>₹' + currentOrder.amount + '</b>';
+}
+
+function vendorOrderMessage(order) {
+  return `🍗 NEW ORDER — Mom's Biryani Home
+
+Order ID: ${order.id}
+Customer: ${order.name}
+Phone: ${order.mobile}
+Address: ${order.address}
+
+Item: ${order.item} - ${order.qty}
+Total: ₹${order.amount}
+
+Payment: Pending verification
+Order status: Order received
+
+Please verify payment and prepare the order.`;
+}
+
+function showConfirmation(order) {
+  document.getElementById('orderSummary').innerHTML = `
+    <div><small>ORDER ID</small><b>${escapeHTML(order.id)}</b></div>
+    <div><small>ITEM</small><b>${escapeHTML(order.item)} · ${escapeHTML(order.qty)}</b></div>
+    <div><small>NAME</small><b>${escapeHTML(order.name)}</b></div>
+    <div><small>PHONE</small><b>${escapeHTML(order.mobile)}</b></div>
+    <div><small>DELIVERY ADDRESS</small><b>${escapeHTML(order.address)}</b></div>
+    <div><small>TOTAL</small><b>₹${order.amount}</b></div>
+  `;
+
+  document.getElementById('paymentStatus').textContent = order.payment;
+  document.getElementById('confirmation').hidden = false;
+  document.querySelector('.order-card').classList.add('order-complete');
+  document.getElementById('orderForm').style.display = 'none';
+
+  phonePePay();
+
+  const actions = document.querySelector('.confirm-actions');
+  const vendorButton = document.createElement('a');
+  vendorButton.href = 'https://wa.me/918088208835?text=' +
+    encodeURIComponent(vendorOrderMessage(order));
+  vendorButton.target = '_blank';
+  vendorButton.rel = 'noopener';
+  vendorButton.className = 'secondary';
+  vendorButton.textContent = 'Send order to restaurant on WhatsApp';
+  actions.prepend(vendorButton);
+
+  document.getElementById('confirmation').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('orderForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const form = event.target;
+  if (!form.reportValidity()) return;
+
+  const item = itemDropdown.value;
+  const qty = quantityDropdown.value;
+  const amount = Number(totalSpan.textContent);
+
+  if (!item || !qty || amount <= 0) {
+    alert('Please select item and quantity.');
+    return;
+  }
+
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  button.textContent = 'Submitting order...';
+
+  const name = document.getElementById('customerName').value.trim();
+  const mobile = document.getElementById('mobileNumber').value.trim();
+  const address = document.getElementById('address').value.trim();
+
+  const payload = {
+    customer_name:name,
+    customer_phone:mobile,
+    delivery_address:address,
+    item_name:item,
+    item_size:qty === '1/2 Kg' ? '0.5 Kg' : qty,
+    quantity:1
+  };
+
+  try {
+    const response = await fetch(API_URL + '/api/orders', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success || !result.order) {
+      throw new Error(result.message || 'Order could not be saved.');
+    }
+
+    const saved = result.order;
+
+    currentOrder = {
+      id:saved.order_id,
+      date:saved.created_at || new Date().toLocaleString('en-IN'),
+      name:name,
+      mobile:mobile,
+      address:address,
+      item:item,
+      qty:qty,
+      amount:Number(saved.total_amount),
+      payment:saved.payment_status || 'Pending verification',
+      status:saved.order_status || 'Order received'
+    };
+
+    if (!currentOrder.id || !Number.isFinite(currentOrder.amount)) {
+      throw new Error('Invalid order confirmation received from server.');
+    }
+
+    showConfirmation(currentOrder);
+
+  } catch (error) {
+    console.error('Order submission error:', error);
+    alert('Order submission failed. Please try again. ' + error.message);
+    button.disabled = false;
+    button.innerHTML = 'Place order <span>→</span>';
+  }
+});
+
+document.getElementById('copyUpiNumber').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText('8088208835@ybl');
+    alert('UPI ID copied: 8088208835@ybl');
+  } catch (error) {
+    prompt('Copy PhonePe UPI ID:', '8088208835@ybl');
+  }
+});
+
+document.getElementById('downloadExcel').addEventListener('click', () => {
+  if (currentOrder) excelDownload(currentOrder);
+});
 </script></body></html>
