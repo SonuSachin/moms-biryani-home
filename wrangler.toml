@@ -1,0 +1,8 @@
+name = "moms-biryani-api"
+main = "src/index.js"
+compatibility_date = "2026-11-28"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "moms-biryani-orders"
+database_id = "53ef9f7a-fd76-408a-bd42-99c200550878"
